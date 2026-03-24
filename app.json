@@ -3,6 +3,7 @@
     "name": "my-cat-diary",
     "slug": "my-cat-diary",
     "version": "1.0.0",
+    "scheme": "my-cat-diary",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -12,7 +13,9 @@
       "backgroundColor": "#ffffff"
     },
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "newArchEnabled": false,
+      "bundleIdentifier": "com.anonymous.my-cat-diary"
     },
     "android": {
       "adaptiveIcon": {
@@ -25,6 +28,9 @@
     },
     "web": {
       "favicon": "./assets/favicon.png"
-    }
+    },
+    "plugins": [
+      "expo-router"
+    ]
   }
 }
