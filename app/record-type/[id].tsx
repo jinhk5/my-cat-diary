@@ -20,6 +20,7 @@ export default function EditRecordTypeScreen() {
   const [fields, setFields] = useState<RecordField[]>([]);
   const [showInStats, setShowInStats] = useState(true);
   const [showOnHome, setShowOnHome] = useState(true);
+  const [showTime, setShowTime] = useState(true);
 
   useEffect(() => {
     getRecordTypes().then((types) => {
@@ -32,6 +33,7 @@ export default function EditRecordTypeScreen() {
         setFields(found.fields);
         setShowInStats(found.showInStats ?? true);
         setShowOnHome(found.showOnHome ?? true);
+        setShowTime(found.showTime ?? true);
       }
     });
   }, [id]);
@@ -50,7 +52,7 @@ export default function EditRecordTypeScreen() {
 
   async function handleSave() {
     if (!name.trim()) { Alert.alert('항목 이름을 입력해주세요'); return; }
-    await updateRecordType(id, { name: name.trim(), icon, color, fields, showInStats, showOnHome });
+    await updateRecordType(id, { name: name.trim(), icon, color, fields, showInStats, showOnHome, showTime });
     router.back();
   }
 
@@ -126,6 +128,19 @@ export default function EditRecordTypeScreen() {
         />
       </View>
 
+      <View style={styles.toggleRow}>
+        <View style={styles.toggleInfo}>
+          <Text style={styles.label}>시간 기록</Text>
+          <Text style={styles.hint}>기록 추가 시 시간을 함께 입력할 수 있습니다</Text>
+        </View>
+        <Switch
+          value={showTime}
+          onValueChange={setShowTime}
+          trackColor={{ false: Colors.border, true: Colors.primary }}
+          thumbColor={Colors.white}
+        />
+      </View>
+
       <TouchableOpacity style={styles.saveBtn} onPress={handleSave}>
         <Text style={styles.saveBtnText}>저장</Text>
       </TouchableOpacity>
@@ -136,6 +151,8 @@ export default function EditRecordTypeScreen() {
 function FieldEditor({
   field, onChange, onRemove,
 }: { field: RecordField; onChange: (u: Partial<RecordField>) => void; onRemove: () => void }) {
+  const [optionsText, setOptionsText] = useState((field.options ?? []).join(', '));
+
   const types: { value: FieldType; label: string }[] = [
     { value: 'text', label: '텍스트' },
     { value: 'number', label: '숫자' },
@@ -171,10 +188,16 @@ function FieldEditor({
       {field.type === 'select' && (
         <TextInput
           style={styles.input}
-          value={(field.options ?? []).join(', ')}
-          onChangeText={(v) =>
-            onChange({ options: v.split(',').map((s) => s.trim()).filter(Boolean) })
-          }
+          value={optionsText}
+          onChangeText={(v) => {
+            setOptionsText(v);
+            onChange({ options: v.split(',').map((s) => s.trim()).filter(Boolean) });
+          }}
+          onBlur={() => {
+            const opts = optionsText.split(',').map((s) => s.trim()).filter(Boolean);
+            setOptionsText(opts.join(', '));
+            onChange({ options: opts });
+          }}
           placeholder="옵션을 쉼표로 구분"
           placeholderTextColor={Colors.textSecondary}
         />

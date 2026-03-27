@@ -30,6 +30,7 @@ export interface RecordType {
   isDefault: boolean;
   showInStats: boolean;
   showOnHome: boolean;
+  showTime: boolean;
   createdAt: string;
 }
 

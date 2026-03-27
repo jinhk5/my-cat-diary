@@ -59,7 +59,7 @@ export default function AppointmentFormScreen() {
 
   async function handleDelete() {
     if (!id) return;
-    Alert.alert('삭제', '이 일정을 삭제할까요?', [
+    Alert.alert('삭제', '이 내원기록을 삭제할까요?', [
       { text: '취소', style: 'cancel' },
       { text: '삭제', style: 'destructive', onPress: async () => { await deleteAppointment(id); router.back(); } },
     ]);
@@ -67,25 +67,27 @@ export default function AppointmentFormScreen() {
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-      {/* 고양이 선택 */}
-      <View style={styles.field}>
-        <Text style={styles.label}>고양이</Text>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-          <View style={styles.chipRow}>
-            {cats.map((cat) => (
-              <TouchableOpacity
-                key={cat.id}
-                style={[styles.chip, selectedCatId === cat.id && styles.chipActive]}
-                onPress={() => setSelectedCatId(cat.id)}
-              >
-                <Text style={[styles.chipText, selectedCatId === cat.id && styles.chipTextActive]}>
-                  {cat.name}
-                </Text>
-              </TouchableOpacity>
-            ))}
-          </View>
-        </ScrollView>
-      </View>
+      {/* 고양이 선택 - 2마리 이상일 때만 표시 */}
+      {cats.length > 1 && (
+        <View style={styles.field}>
+          <Text style={styles.label}>고양이</Text>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+            <View style={styles.chipRow}>
+              {cats.map((cat) => (
+                <TouchableOpacity
+                  key={cat.id}
+                  style={[styles.chip, selectedCatId === cat.id && styles.chipActive]}
+                  onPress={() => setSelectedCatId(cat.id)}
+                >
+                  <Text style={[styles.chipText, selectedCatId === cat.id && styles.chipTextActive]}>
+                    {cat.name}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+          </ScrollView>
+        </View>
+      )}
 
       {/* 제목 */}
       <View style={styles.field}>
@@ -94,14 +96,14 @@ export default function AppointmentFormScreen() {
           style={styles.input}
           value={title}
           onChangeText={setTitle}
-          placeholder="예: 연간 예방접종, 건강검진"
+          placeholder="예: 예방접종, 건강검진, 스케일링"
           placeholderTextColor={Colors.textSecondary}
         />
       </View>
 
       {/* 날짜 */}
       <View style={styles.field}>
-        <Text style={styles.label}>예정일 *</Text>
+        <Text style={styles.label}>날짜 *</Text>
         <TouchableOpacity style={styles.input} onPress={() => setShowDatePicker(true)}>
           <Text style={styles.inputText}>
             {format(scheduledDate, 'yyyy년 M월 d일 (eeeee)', { locale: require('date-fns/locale/ko').ko })}
@@ -145,7 +147,7 @@ export default function AppointmentFormScreen() {
 
       {isEdit && (
         <TouchableOpacity style={styles.deleteBtn} onPress={handleDelete}>
-          <Text style={styles.deleteBtnText}>일정 삭제</Text>
+          <Text style={styles.deleteBtnText}>삭제</Text>
         </TouchableOpacity>
       )}
     </ScrollView>

@@ -79,7 +79,7 @@ export default function HomeScreen() {
       {/* 다가오는 일정 */}
       {upcomingAppts.length > 0 && (
         <View style={styles.apptSection}>
-          <Text style={styles.sectionLabel}>다가오는 병원 일정</Text>
+          <Text style={styles.sectionLabel}>다가오는 내원</Text>
           {upcomingAppts.map((a) => {
             const diff = differenceInCalendarDays(new Date(a.scheduledDate), new Date());
             const ddayLabel = diff === 0 ? '오늘' : diff === 1 ? '내일' : `D-${diff}`;
@@ -161,7 +161,7 @@ export default function HomeScreen() {
               style={styles.actionSecondary}
               onPress={() => router.push({ pathname: '/appointment/new', params: { catId: cat.id } })}
             >
-              <Text style={styles.actionSecondaryText}>일정 추가</Text>
+              <Text style={styles.actionSecondaryText}>내원 추가</Text>
             </TouchableOpacity>
           </View>
         </View>

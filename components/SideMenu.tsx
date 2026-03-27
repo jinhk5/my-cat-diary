@@ -5,9 +5,8 @@ import { Colors } from '../constants/colors';
 
 const MENU_ITEMS = [
   { path: '/' as const, label: '홈' },
-  { path: '/cats' as const, label: '우리 고양이' },
   { path: '/records' as const, label: '오늘의 기록' },
-  { path: '/appointments' as const, label: '일정' },
+  { path: '/appointments' as const, label: '내원기록' },
   { path: '/stats' as const, label: '통계' },
   { path: '/settings' as const, label: '설정' },
 ];

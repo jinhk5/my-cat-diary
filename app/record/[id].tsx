@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import {
-  View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, Alert,
+  View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, Alert, Modal, Platform,
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { format } from 'date-fns';
+import DateTimePicker from '@react-native-community/datetimepicker';
 import { Colors } from '../../constants/colors';
 import { CatRecord, RecordType, RecordField } from '../../types';
 import { getRecords, getRecordTypes, updateRecord, deleteRecord } from '../../storage';
@@ -15,7 +16,16 @@ export default function EditRecordScreen() {
   const [recordType, setRecordType] = useState<RecordType | null>(null);
   const [data, setData] = useState<{ [k: string]: any }>({});
   const [memo, setMemo] = useState('');
-  const [timestamp, setTimestamp] = useState('');
+  const [timestamp, setTimestamp] = useState<Date>(new Date());
+  const [timeLabel, setTimeLabel] = useState<string | null>(null);
+  const [showTimePicker, setShowTimePicker] = useState(false);
+
+  const TIME_PRESETS = [
+    { label: '새벽', hour: 3 },
+    { label: '오전', hour: 10 },
+    { label: '오후', hour: 15 },
+    { label: '밤', hour: 21 },
+  ];
 
   useEffect(() => {
     Promise.all([getRecords(), getRecordTypes()]).then(([records, types]) => {
@@ -26,7 +36,8 @@ export default function EditRecordScreen() {
       setRecordType(type ?? null);
       setData(rec.data);
       setMemo(rec.memo ?? '');
-      setTimestamp(format(new Date(rec.timestamp), "yyyy-MM-dd'T'HH:mm"));
+      setTimestamp(new Date(rec.timestamp));
+      setTimeLabel(rec.timeLabel ?? null);
     });
   }, [id]);
 
@@ -39,7 +50,8 @@ export default function EditRecordScreen() {
     await updateRecord(record.id, {
       data,
       memo: memo.trim() || undefined,
-      timestamp: new Date(timestamp).toISOString(),
+      timestamp: timestamp.toISOString(),
+      timeLabel: timeLabel ?? undefined,
     });
     router.back();
   }
@@ -78,14 +90,54 @@ export default function EditRecordScreen() {
         />
       </View>
 
-      <View style={styles.field}>
-        <Text style={styles.label}>시간</Text>
-        <TextInput
-          style={styles.input}
-          value={timestamp}
-          onChangeText={setTimestamp}
-        />
-      </View>
+      {(recordType.showTime ?? true) && (
+        <View style={styles.field}>
+          <Text style={styles.label}>시간</Text>
+          <View style={styles.timeRow}>
+            {TIME_PRESETS.map((p) => (
+              <TouchableOpacity
+                key={p.label}
+                style={[styles.timeChip, timeLabel === p.label && styles.timeChipActive]}
+                onPress={() => {
+                  const d = new Date(timestamp);
+                  d.setHours(p.hour, 0, 0, 0);
+                  setTimestamp(d);
+                  setTimeLabel(p.label);
+                }}
+              >
+                <Text style={[styles.timeChipText, timeLabel === p.label && styles.timeChipTextActive]}>
+                  {p.label}
+                </Text>
+              </TouchableOpacity>
+            ))}
+            <TouchableOpacity
+              style={[styles.timeChip, timeLabel === null && styles.timeChipActive]}
+              onPress={() => { setTimeLabel(null); setShowTimePicker(true); }}
+            >
+              <Text style={[styles.timeChipText, timeLabel === null && styles.timeChipTextActive]}>
+                {timeLabel === null ? format(timestamp, 'HH:mm') : '직접'}
+              </Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      )}
+
+      <Modal visible={showTimePicker} transparent animationType="fade">
+        <TouchableOpacity style={styles.modalBackdrop} activeOpacity={1} onPress={() => setShowTimePicker(false)}>
+          <View style={styles.modalSheet}>
+            <DateTimePicker
+              value={timestamp}
+              mode="time"
+              display="spinner"
+              locale="ko"
+              onChange={(_, date) => { if (date) setTimestamp(date); }}
+            />
+            <TouchableOpacity style={styles.doneBtn} onPress={() => setShowTimePicker(false)}>
+              <Text style={styles.doneBtnText}>완료</Text>
+            </TouchableOpacity>
+          </View>
+        </TouchableOpacity>
+      </Modal>
 
       <TouchableOpacity style={styles.saveBtn} onPress={handleSave}>
         <Text style={styles.saveBtnText}>저장</Text>
@@ -151,6 +203,21 @@ const styles = StyleSheet.create({
   chipActive: { backgroundColor: Colors.primary, borderColor: Colors.primary },
   chipText: { fontSize: 14, color: Colors.text },
   chipTextActive: { color: Colors.white, fontWeight: '600' },
+  timeRow: { flexDirection: 'row', gap: 8 },
+  timeChip: {
+    flex: 1, paddingVertical: 10, borderRadius: 12, alignItems: 'center',
+    backgroundColor: Colors.surface, borderWidth: 1, borderColor: Colors.border,
+  },
+  timeChipActive: { backgroundColor: Colors.primary, borderColor: Colors.primary },
+  timeChipText: { fontSize: 14, color: Colors.text },
+  timeChipTextActive: { color: Colors.white, fontWeight: '600' },
+  modalBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'flex-end' },
+  modalSheet: {
+    backgroundColor: Colors.surface, borderTopLeftRadius: 20, borderTopRightRadius: 20,
+    paddingBottom: 40, paddingTop: 8,
+  },
+  doneBtn: { alignSelf: 'flex-end', marginRight: 16, backgroundColor: Colors.primary, borderRadius: 8, paddingHorizontal: 16, paddingVertical: 8 },
+  doneBtnText: { color: Colors.white, fontWeight: '600' },
   saveBtn: { backgroundColor: Colors.primary, borderRadius: 14, padding: 16, alignItems: 'center' },
   saveBtnText: { fontSize: 17, fontWeight: '700', color: Colors.white },
   deleteBtn: { borderRadius: 14, padding: 14, alignItems: 'center', borderWidth: 1, borderColor: Colors.danger },

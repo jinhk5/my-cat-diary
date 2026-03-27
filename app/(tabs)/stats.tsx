@@ -18,7 +18,7 @@ export default function StatsScreen() {
   const [records, setRecords] = useState<CatRecord[]>([]);
   const [recordTypes, setRecordTypes] = useState<RecordType[]>([]);
   const [selectedCatId, setSelectedCatId] = useState<string | null>(null);
-  const [selectedTypeIds, setSelectedTypeIds] = useState<string[]>([]);
+  const [selectedTypeId, setSelectedTypeId] = useState<string | null>(null);
   const [period, setPeriod] = useState(7);
 
   useFocusEffect(
@@ -29,8 +29,8 @@ export default function StatsScreen() {
         setRecordTypes(t);
         if (c.length > 0 && !selectedCatId) {
           setSelectedCatId(c[0].id);
-          const enabled = t.filter((type) => c[0].enabledRecordTypeIds.includes(type.id));
-          setSelectedTypeIds(enabled.map((type) => type.id));
+          const enabled = t.filter((type) => c[0].enabledRecordTypeIds.includes(type.id) && (type.showInStats ?? true));
+          if (enabled.length > 0) setSelectedTypeId(enabled[0].id);
         }
       });
     }, [])
@@ -42,18 +42,12 @@ export default function StatsScreen() {
     selectedCat ? selectedCat.enabledRecordTypeIds.includes(t.id) && (t.showInStats ?? true) : false
   );
 
-  function toggleType(id: string) {
-    setSelectedTypeIds((prev) =>
-      prev.includes(id) ? prev.filter((i) => i !== id) : [...prev, id]
-    );
-  }
-
   function selectCat(catId: string) {
     setSelectedCatId(catId);
     const cat = cats.find((c) => c.id === catId);
     if (cat) {
-      const enabled = recordTypes.filter((t) => cat.enabledRecordTypeIds.includes(t.id));
-      setSelectedTypeIds(enabled.map((t) => t.id));
+      const enabled = recordTypes.filter((t) => cat.enabledRecordTypeIds.includes(t.id) && (t.showInStats ?? true));
+      setSelectedTypeId(enabled.length > 0 ? enabled[0].id : null);
     }
   }
 
@@ -91,24 +85,26 @@ export default function StatsScreen() {
       .filter((s) => s.total > 0);
   }
 
-  const visibleTypes = enabledTypes.filter((t) => selectedTypeIds.includes(t.id));
+  const visibleType = enabledTypes.find((t) => t.id === selectedTypeId) ?? null;
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-      {/* Cat Selector */}
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.rowScroll}>
-        {cats.map((cat) => (
-          <TouchableOpacity
-            key={cat.id}
-            style={[styles.chip, selectedCatId === cat.id && styles.chipActive]}
-            onPress={() => selectCat(cat.id)}
-          >
-            <Text style={[styles.chipText, selectedCatId === cat.id && styles.chipTextActive]}>
-              {cat.name}
-            </Text>
-          </TouchableOpacity>
-        ))}
-      </ScrollView>
+      {/* Cat Selector - 2마리 이상일 때만 표시 */}
+      {cats.length > 1 && (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.rowScroll}>
+          {cats.map((cat) => (
+            <TouchableOpacity
+              key={cat.id}
+              style={[styles.chip, selectedCatId === cat.id && styles.chipActive]}
+              onPress={() => selectCat(cat.id)}
+            >
+              <Text style={[styles.chipText, selectedCatId === cat.id && styles.chipTextActive]}>
+                {cat.name}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </ScrollView>
+      )}
 
       {/* Period Selector */}
       <View style={styles.periodSelector}>
@@ -127,25 +123,22 @@ export default function StatsScreen() {
 
       {/* Type Selector */}
       {enabledTypes.length > 0 && (
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>항목 선택</Text>
-          <View style={styles.typeToggleRow}>
-            {enabledTypes.map((type) => {
-              const active = selectedTypeIds.includes(type.id);
-              return (
-                <TouchableOpacity
-                  key={type.id}
-                  style={[styles.typeToggle, active && { backgroundColor: type.color + '25', borderColor: type.color }]}
-                  onPress={() => toggleType(type.id)}
-                >
-                  <View style={[styles.typeDot, { backgroundColor: type.color }]} />
-                  <Text style={[styles.typeToggleText, active && { color: type.color, fontWeight: '600' }]}>
-                    {type.name}
-                  </Text>
-                </TouchableOpacity>
-              );
-            })}
-          </View>
+        <View style={styles.typeTabRow}>
+          {enabledTypes.map((type) => {
+            const active = selectedTypeId === type.id;
+            return (
+              <TouchableOpacity
+                key={type.id}
+                style={[styles.typeTab, active && { borderBottomColor: type.color }]}
+                onPress={() => setSelectedTypeId(type.id)}
+              >
+                <View style={[styles.typeDot, { backgroundColor: type.color }]} />
+                <Text style={[styles.typeTabText, active && { color: type.color, fontWeight: '700' }]}>
+                  {type.name}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
         </View>
       )}
 
@@ -155,23 +148,18 @@ export default function StatsScreen() {
         </View>
       )}
 
-      {/* Charts */}
-      {visibleTypes.map((type) => {
+      {/* Chart */}
+      {visibleType && (() => {
+        const type = visibleType;
         const barData = getBarData(type.id);
         const total = barData.reduce((s, d) => s + d.value, 0);
         const fieldStats = getFieldStats(type.id);
         const maxVal = Math.max(...barData.map((d) => d.value), 1);
-
         return (
           <View key={type.id} style={styles.chartCard}>
-            {/* Header */}
             <View style={styles.chartHeader}>
-              <View style={[styles.typeDot, { backgroundColor: type.color, width: 10, height: 10, borderRadius: 5 }]} />
-              <Text style={styles.chartTitle}>{type.name}</Text>
               <Text style={styles.chartTotal}>{period}일간 총 {total}회</Text>
             </View>
-
-            {/* Bar Chart */}
             <BarChart
               data={barData}
               barWidth={Math.max(14, 220 / period)}
@@ -185,8 +173,6 @@ export default function StatsScreen() {
               width={280}
               frontColor={type.color}
             />
-
-            {/* Field Stats */}
             {fieldStats.map(({ field, counts, total: fieldTotal }) => (
               <View key={field.id} style={styles.fieldStat}>
                 <Text style={styles.fieldStatLabel}>{field.name}</Text>
@@ -206,7 +192,7 @@ export default function StatsScreen() {
             ))}
           </View>
         );
-      })}
+      })()}
     </ScrollView>
   );
 }
@@ -232,20 +218,17 @@ const styles = StyleSheet.create({
   periodBtnActive: { backgroundColor: Colors.primaryLight, borderColor: Colors.primary },
   periodText: { fontSize: 14, color: Colors.text },
   periodTextActive: { color: Colors.primary, fontWeight: '600' },
-  section: {
-    backgroundColor: Colors.surface, borderRadius: 14, padding: 14, gap: 10,
-    shadowColor: '#000', shadowOpacity: 0.04, shadowRadius: 6,
-    shadowOffset: { width: 0, height: 1 }, elevation: 1,
+  typeTabRow: {
+    flexDirection: 'row', flexWrap: 'wrap',
+    borderBottomWidth: 1, borderBottomColor: Colors.border,
   },
-  sectionTitle: { fontSize: 13, fontWeight: '600', color: Colors.textSecondary },
-  typeToggleRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  typeToggle: {
+  typeTab: {
     flexDirection: 'row', alignItems: 'center', gap: 6,
-    paddingHorizontal: 12, paddingVertical: 7, borderRadius: 20,
-    backgroundColor: Colors.background, borderWidth: 1, borderColor: Colors.border,
+    paddingHorizontal: 14, paddingVertical: 10,
+    borderBottomWidth: 2, borderBottomColor: 'transparent',
   },
   typeDot: { width: 8, height: 8, borderRadius: 4 },
-  typeToggleText: { fontSize: 13, color: Colors.textSecondary },
+  typeTabText: { fontSize: 14, color: Colors.textSecondary },
   empty: { alignItems: 'center', marginTop: 60 },
   emptyText: { fontSize: 16, color: Colors.textSecondary },
   chartCard: {

@@ -13,7 +13,7 @@ export default function RootLayout() {
         <Stack.Screen name="record/[id]" options={{ title: '기록 수정', presentation: 'modal' }} />
         <Stack.Screen name="record-type/new" options={{ title: '항목 추가', presentation: 'modal' }} />
         <Stack.Screen name="record-type/[id]" options={{ title: '항목 수정', presentation: 'modal' }} />
-        <Stack.Screen name="appointment/new" options={{ title: '일정', presentation: 'modal', headerBackTitle: '뒤로' }} />
+        <Stack.Screen name="appointment/new" options={{ title: '내원기록', presentation: 'modal', headerBackTitle: '뒤로' }} />
       </Stack>
     </>
   );

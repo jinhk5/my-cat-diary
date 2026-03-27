@@ -53,6 +53,7 @@ const DEFAULT_RECORD_TYPES: RecordType[] = [
     isDefault: true,
     showInStats: true,
     showOnHome: true,
+    showTime: true,
     createdAt: new Date().toISOString(),
     fields: [
       { id: 'state', name: '상태', type: 'select', options: ['정상', '묽음', '딱딱함', '혈변'], required: true },
@@ -67,6 +68,7 @@ const DEFAULT_RECORD_TYPES: RecordType[] = [
     isDefault: true,
     showInStats: true,
     showOnHome: true,
+    showTime: true,
     createdAt: new Date().toISOString(),
     fields: [
       { id: 'color', name: '색상', type: 'select', options: ['정상', '진한 노란색', '혈뇨'], required: true },
@@ -81,25 +83,11 @@ const DEFAULT_RECORD_TYPES: RecordType[] = [
     isDefault: true,
     showInStats: true,
     showOnHome: true,
+    showTime: true,
     createdAt: new Date().toISOString(),
     fields: [
       { id: 'name', name: '약 이름', type: 'text', required: true },
       { id: 'dose', name: '용량', type: 'text' },
-    ],
-  },
-  {
-    id: 'default-hospital',
-    name: '병원 방문',
-    icon: '🏥',
-    color: '#FF8C69',
-    isDefault: true,
-    showInStats: true,
-    showOnHome: true,
-    createdAt: new Date().toISOString(),
-    fields: [
-      { id: 'reason', name: '방문 이유', type: 'text', required: true },
-      { id: 'diagnosis', name: '진단', type: 'text' },
-      { id: 'prescription', name: '처방', type: 'text' },
     ],
   },
 ];
@@ -110,14 +98,19 @@ export async function getRecordTypes(): Promise<RecordType[]> {
     await AsyncStorage.setItem(KEYS.RECORD_TYPES, JSON.stringify(DEFAULT_RECORD_TYPES));
     return DEFAULT_RECORD_TYPES;
   }
-  return JSON.parse(json);
+  const types: RecordType[] = JSON.parse(json);
+  const filtered = types.filter((t) => t.id !== 'default-hospital');
+  if (filtered.length !== types.length) {
+    await AsyncStorage.setItem(KEYS.RECORD_TYPES, JSON.stringify(filtered));
+  }
+  return filtered;
 }
 
 export async function saveRecordType(
   rt: Omit<RecordType, 'id' | 'createdAt' | 'isDefault'>
 ): Promise<RecordType> {
   const types = await getRecordTypes();
-  const newType: RecordType = { showInStats: true, showOnHome: true, ...rt, id: uuid(), isDefault: false, createdAt: new Date().toISOString() };
+  const newType: RecordType = { showInStats: true, showOnHome: true, showTime: true, ...rt, id: uuid(), isDefault: false, createdAt: new Date().toISOString() };
   await AsyncStorage.setItem(KEYS.RECORD_TYPES, JSON.stringify([...types, newType]));
 
   // 모든 고양이에 새 항목 자동 추가

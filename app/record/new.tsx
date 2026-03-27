@@ -73,25 +73,27 @@ export default function NewRecordScreen() {
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-      {/* Cat Selector */}
-      <View style={styles.field}>
-        <Text style={styles.label}>고양이</Text>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-          <View style={styles.chipRow}>
-            {cats.map((cat) => (
-              <TouchableOpacity
-                key={cat.id}
-                style={[styles.chip, selectedCatId === cat.id && styles.chipActive]}
-                onPress={() => { setSelectedCatId(cat.id); setSelectedTypeId(''); setData({}); }}
-              >
-                <Text style={[styles.chipText, selectedCatId === cat.id && styles.chipTextActive]}>
-                  {cat.name}
-                </Text>
-              </TouchableOpacity>
-            ))}
-          </View>
-        </ScrollView>
-      </View>
+      {/* Cat Selector - 2마리 이상일 때만 표시 */}
+      {cats.length > 1 && (
+        <View style={styles.field}>
+          <Text style={styles.label}>고양이</Text>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+            <View style={styles.chipRow}>
+              {cats.map((cat) => (
+                <TouchableOpacity
+                  key={cat.id}
+                  style={[styles.chip, selectedCatId === cat.id && styles.chipActive]}
+                  onPress={() => { setSelectedCatId(cat.id); setSelectedTypeId(''); setData({}); }}
+                >
+                  <Text style={[styles.chipText, selectedCatId === cat.id && styles.chipTextActive]}>
+                    {cat.name}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+          </ScrollView>
+        </View>
+      )}
 
       {/* Record Type Selector */}
       <View style={styles.field}>
@@ -116,7 +118,7 @@ export default function NewRecordScreen() {
         <FieldInput key={field.id} field={field} value={data[field.id]} onChange={(v) => setField(field.id, v)} />
       ))}
 
-      {selectedTypeId && (
+      {selectedTypeId && (selectedType?.showTime ?? true) && (
         <View style={styles.field}>
           <Text style={styles.label}>시간</Text>
           <View style={styles.timeRow}>
